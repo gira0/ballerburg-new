@@ -1,6 +1,6 @@
 # Plan: a new Ballerburg for the browser
 
-Status: draft, 2026-12-24, updated with Simon's decision on content. Planning only, nothing is built here yet. The main work is still the port in
+Status: draft, 2026-12-24, updated with Simon's decisions on content and rules. Planning only, nothing is built here yet. The main work is still the port in
 [gira0/ballerburg](https://github.com/gira0/ballerburg) ("the port" below). Statements about the port were read at commit `ed03099`.
 
 ## Goal
@@ -12,7 +12,21 @@ One web address that opens on a phone or a desktop and lets you
 
 No installation and no account. Until our own content exists (step 4), each player brings the original game's files once.
 
-Not goals for the first release: the campaign, videos, native apps, ranked play, and matching the 2001 game exactly.
+**The first version is a 1:1 copy of the 2001 game in the browser** (decided by Simon, 2026-12-24). Changes to rules, look and match length come after
+it, one at a time, so we can always compare with the original.
+
+Not goals for the first version: native apps, ranked play and new rules.
+
+## What 1:1 means for this repository
+
+The 1:1 copy is what the port is already building. Making a second one here would be double work. So:
+
+- **The port** finishes the copy: rules, computer opponent, campaign, menus, battle screen, sounds and videos.
+- **This repository** takes the finished port and adds what the original never had: easy loading, phone screens, invite links and quick match. Then it
+  goes its own way.
+
+"1:1" covers rules, numbers, content, menus and look. These differ from the start, because a browser or a phone needs it: touch controls, screen sizes other than
+the original's, and online play over our relay instead of the original's LAN protocol.
 
 ## Content: original first, our own later
 
@@ -24,7 +38,7 @@ The port's way of getting them into the browser is too hard for a phone. A playe
 folders, about 426 MB without videos ([measured](https://github.com/gira0/ballerburg/blob/main/notes/P8.5fd-keep-picked-files.md)).
 So the new game gets a **pack file**:
 
-- A tool turns a copy of the game into one file with only what this game uses, with smaller textures and compressed sound.
+- A tool turns a copy of the game into one file with everything the game needs, with compressed sound and videos as a separate, optional file.
 - The player opens that file once on the phone or desktop. The browser keeps it for offline play.
 - Our own content later has the same pack format, so it can replace the original's part by part.
 
@@ -34,28 +48,28 @@ earlier with written permission from the rights holder.
 
 ## Choices for Simon
 
-The recommendations are what the rest of this plan assumes. Choice 1 is made; choice 2 is needed before any work starts.
+The recommendations are what the rest of this plan assumes. Choices 1 and 2 are made. The others can wait until step 2.
 
 | # | Choice | Options | Recommendation |
 |---|---|---|---|
 | 1 | Where does the content come from? | The original's resources, our own, or both in turn. | **Decided:** the original's first, our own later. |
-| 2 | How close to the 2001 rules? | **A** start from the port's match rules, then tune for short matches. **B** the exact original rules. **C** a new design. | **A.** The match core is written and tested. Exactness matters in the port; here a match should fit a phone session. |
+| 2 | How close to the 2001 rules? | Exact, tuned, or new. | **Decided:** a 1:1 copy first, then changes from there. |
 | 3 | Name | Keep "Ballerburg" or choose a new one. | **A new name** before anything is public. A search of the German register for "Ballerburg" found nothing (Simon), so keeping it may be possible; the EU register is not checked. "Ballerburg-new" is a working title. |
 | 4 | Who is it for? | You and friends, or the public. | **Friends first.** Going public adds legal review, a privacy notice, moderation of player names and running costs. |
 | 5 | How is the match core shared? | **A** used from the port at a fixed commit. **B** copied here once. | **A until our rules differ, then B.** Two copies from day one would mean fixing each bug twice. |
-| 6 | Where does the online server run? | A hosted service such as Cloudflare Durable Objects, a small rented server, or your own machine. | **Decide in step 3.** The relay is small and runs on plain Node.js today, which suits a rented server without changes. |
+| 6 | Where does the online server run? | A hosted service such as Cloudflare Durable Objects, a small rented server, or your own machine. | **Decide in step 2.** The relay is small and runs on plain Node.js today, which suits a rented server without changes. |
 
 ## What we can reuse from the port
 
 | Part | State in the port | Use here |
 |---|---|---|
-| Match core, `port/src/sim/` | Real-time match with buildings, weapons, economy, repair, research, spells and round end. Same seed and orders give the same state on every tick. A tick takes 0.04 to 0.08 ms on average. | **Reuse.** Levels, castles and shot values come from the pack. |
-| Computer opponent, `cpu*.ts`, `sim/cpu.ts` | Builds, buys, repairs, researches and aims, with 10 levels of strength. | **Reuse**, then retune after rule changes. |
+| Match core, `port/src/sim/` | Real-time match with buildings, weapons, economy, repair, research, spells and round end. Same seed and orders give the same state on every tick. A tick takes 0.04 to 0.08 ms on average. | **Reuse unchanged** for the copy. Levels, castles and shot values come from the pack. |
+| Computer opponent, `cpu*.ts`, `sim/cpu.ts` | Builds, buys, repairs, researches and aims, with 10 levels of strength. | **Reuse unchanged** for the copy; retune only after rule changes. |
 | Network play, `port/server/`, `port/src/net/` | 2 to 4 players in lockstep over a relay, with a room list, hash checks and return to a match within 60 s ([spec](https://github.com/gira0/ballerburg/blob/main/docs/spec/network.md)). | **Reuse the protocol.** Add invite links, quick match and protection against abuse. |
 | Offline start, `port/web/sw.js` | Installable; starts without a network after one visit. | **Reuse the approach**, and add our content to the cache. |
-| 3D drawing, `port/src/render/` | Own WebGL 2 code without a library. At most about 420 draw calls and 181,000 triangles in the measured matches. | **Partly.** Drawing, camera and effects can stay; the loaders for the original formats stay for the first pack; one for a common format such as glTF comes with our own models. |
+| 3D drawing, `port/src/render/` | Own WebGL 2 code without a library. At most about 420 draw calls and 181,000 triangles in the measured matches. | **Reuse**, including the loaders for the original formats. A loader for a common format such as glTF comes with our own models. |
 | Touch controls | Aim, fire and buy by touch; tested with emulated phones only. | **Use as a lesson, design anew.** The port's pages serve many testing needs. |
-| Menus, campaign, speech, videos | Work with the original's files. | **Leave out of the first release**, to keep the pack and the phone screens small. |
+| Menus, campaign, speech, videos | Work with the original's files; some parts are still in progress. | **Reuse.** They belong to a 1:1 copy. The menus need a phone layout. |
 
 The stack stays the same: TypeScript, WebGL 2, Node.js for the server.
 
@@ -64,8 +78,9 @@ The stack stays the same: TypeScript, WebGL 2, Node.js for the server.
 ### Phone and desktop
 - One page and one set of rules. The layout adapts: thumb controls at the edges on a phone, mouse and keyboard on a desktop.
 - The phone comes first in every design decision, because a desktop layout rarely shrinks well.
-- Aim for a match of 5 to 10 minutes. The original's economy modes run far longer.
-- Proposed limits, to be checked on real devices: the original pack under **100 MB**; with our own content, playable after a first
+- Match lengths are the original's at first. Shorter matches of 5 to 10 minutes for phones are a candidate for the first change after the copy.
+- Proposed limits, to be checked on real devices: the original pack without videos under **200 MB**
+  (the port's files are 426 MB today); with our own content, playable after a first
   download of **10 MB** and everything within **40 MB**; 30 frames a second on a mid-range phone and 60 on a desktop.
 
 ### Offline
@@ -91,8 +106,7 @@ The stack stays the same: TypeScript, WebGL 2, Node.js for the server.
 ### Content
 - A **content pack** holds models, textures, sounds, levels and number tables, with a version and a fingerprint. Players in one match
   need the same fingerprint. Program and content stay separate.
-- Smallest set for a first playable game: 1 map, 2 castle layouts, 4 weapons, 6 buildings, 1 computer opponent and about 15 sounds, all
-  picked from the original.
+- The first pack holds all of the original's levels, castles, buildings and weapons.
 - Our own files, once they come, each get an entry with author, source and licence. They are made new, not traced or edited from the original.
 
 ## Order of work
@@ -101,17 +115,17 @@ Each step ends with something to try. The next one starts only when its test is 
 
 | Step | Result | Done when |
 |---|---|---|
-| 0. Decide | Choice 1 (done) and choice 2 | Recorded in this file |
-| 1. First duel | The match core with a pack made from the original: one map, solo against the computer, offline | It runs on a real iPhone, a real Android phone and a desktop, in flight mode, after opening one pack file |
-| 2. Is it fun? | Short-match rules and phone controls | Three people who do not know the project finish a match without help |
-| 3. Play a friend | Invite link, server, return to a match | A phone and a desktop on different networks finish ten matches in a row, with one screen lock in each |
+| 0. Finish the copy | The port plays like the original, in gira0/ballerburg | All missions and free-play modes can be played to the end, and the open comparisons with the original are done or listed |
+| 1. One file, any device | The port runs here from one pack file, with phone layouts | A mission and a free-play match run on a real iPhone, a real Android phone and a desktop, in flight mode |
+| 2. Play a friend | Invite link, server, return to a match | A phone and a desktop on different networks finish ten matches in a row, with one screen lock in each |
+| 3. Our own way | First rule changes, for example a short mode, beside the original rules | Three people who do not know the project finish a match without help |
 | 4. Our own look | Modernised content of our own replaces the original's | Within the size and speed limits, and every file has its licence entry |
-| 5. Open up | New name, quick match, public address | The questions under "Rights" are answered |
+| 5. Open up | Name, quick match, public address | The questions under "Rights" are answered |
 
-The original's resources carry steps 1 to 3. Our own art starts after step 2, because art for rules that change later is lost work.
+Our own art starts after step 3, because art for rules that change later is lost work.
 
-**When to start:** after the port's match core has settled. Open work there still changes it, for example flying weapons and the computer's
-spells. Step 1 would otherwise chase a moving target.
+**When to start:** step 0 is running now as the main work. A trial of the pack file and of a real phone can come earlier: it does not depend on the last details of
+the rules, and it shows early whether the full game fits on a phone.
 
 ## Rights (not legal advice)
 
@@ -134,17 +148,17 @@ spells. Step 1 would otherwise chase a moving target.
 | Risk | What we do about it |
 |---|---|
 | Our own art never gets made | The game then stays limited to people with their own copy. Choose a simple style early; free packs (for example CC0) may cover part of it. |
-| The pack is too big for a phone | Step 1 measures it; fewer maps and smaller textures first. |
-| Too complex for a phone | Fewer buildings and weapons than the original; step 2 decides. |
+| The pack is too big for a phone | Step 1 measures it; then load levels one by one or use smaller textures. |
+| Too complex for a phone | The copy shows where it hurts; a simpler phone mode follows in step 3. |
 | Empty waiting room | Invite links first, computer opponent while waiting. |
-| Two devices compute different results | The hash check already stops such a match. In step 3, compare Chrome, Safari and Firefox on the same recorded match. |
+| Two devices compute different results | The hash check already stops such a match. In step 2, compare Chrome, Safari and Firefox on the same recorded match. |
 | It takes time away from the port | Nothing starts here until you say so. |
 
 ## Server cost, rough estimate
 
 One relay object per match on Cloudflare's free plan, at 128 MB of memory and a limit of 13,000 GB-seconds a day, allows about **57 matches of
 30 minutes a day** (225 GB-seconds each). The paid plan starts at 5 USD a month. The limits come from a web search and must be checked again
-in step 3. The relay would also have to be adapted to that service.
+in step 2. The relay would also have to be adapted to that service.
 
 ## Sources
 
