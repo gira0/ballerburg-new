@@ -1,6 +1,6 @@
 # Plan: a new Ballerburg for the browser
 
-Status: first draft, 2026-12-24. Planning only, nothing is built here yet. The main work is still the port in
+Status: draft, 2026-12-24, updated with Simon's decision on content. Planning only, nothing is built here yet. The main work is still the port in
 [gira0/ballerburg](https://github.com/gira0/ballerburg) ("the port" below). Statements about the port were read at commit `ed03099`.
 
 ## Goal
@@ -10,30 +10,37 @@ One web address that opens on a phone or a desktop and lets you
 1. play a castle duel against the computer, also **without a network** once the game has loaded;
 2. play **against another person** within a few taps: send a link, or press "Quick match".
 
-No installation, no account and no game files to supply.
+No installation and no account. Until our own content exists (step 4), each player brings the original game's files once.
 
 Not goals for the first release: the campaign, videos, native apps, ranked play, and matching the 2001 game exactly.
 
-## The main problem: the game's content
+## Content: original first, our own later
 
-The port already plays matches in the browser, solo and over a network. It cannot become this game as it is, because it
-ships no content. Each player must own the 2001 game, convert it with our tools on a computer and then pick the folders
-in the browser: about 426 MB without videos
-([measured](https://github.com/gira0/ballerburg/blob/main/notes/P8.5fd-keep-picked-files.md)). On a phone, the converted folder
-must be copied over first. That rules out "send a friend a link".
+**Decided by Simon, 2026-12-24:** the new game starts with the resources of the 2001 game. Our own, modernised ones replace them later.
 
-The original pictures, models, sounds, texts and levels are not ours to distribute, so hosting them for the players is not a way out.
-The new game needs **its own content**. This is the largest part of the work, larger than the code.
+This saves the largest piece of work at the start: models, textures, sounds, levels and castles are there, and the port reads them already.
+
+The port's way of getting them into the browser is too hard for a phone. A player converts the game on a computer and picks several
+folders, about 426 MB without videos ([measured](https://github.com/gira0/ballerburg/blob/main/notes/P8.5fd-keep-picked-files.md)).
+So the new game gets a **pack file**:
+
+- A tool turns a copy of the game into one file with only what this game uses, with smaller textures and compressed sound.
+- The player opens that file once on the phone or desktop. The browser keeps it for offline play.
+- Our own content later has the same pack format, so it can replace the original's part by part.
+
+**Limit while original files are in use:** the pack is made from each player's own copy. It is not in this repository, which is public, and not on a
+public address. The reason is under "Rights". Play from a link, with nothing to supply, therefore comes with our own content in step 4, or
+earlier with written permission from the rights holder.
 
 ## Choices for Simon
 
-The recommendations are what the rest of this plan assumes. Choices 1 and 2 are needed before any work starts.
+The recommendations are what the rest of this plan assumes. Choice 1 is made; choice 2 is needed before any work starts.
 
 | # | Choice | Options | Recommendation |
 |---|---|---|---|
-| 1 | Where does the content come from? | **A** our own art, sound and levels. **B** each player's own game files, as in the port. **C** a licence from the rights holder. | **A.** Only A and C allow play from a link. B stays available in the port. C can be tried alongside, but the rights holder is not known (see "Rights"). |
+| 1 | Where does the content come from? | The original's resources, our own, or both in turn. | **Decided:** the original's first, our own later. |
 | 2 | How close to the 2001 rules? | **A** start from the port's match rules, then tune for short matches. **B** the exact original rules. **C** a new design. | **A.** The match core is written and tested. Exactness matters in the port; here a match should fit a phone session. |
-| 3 | Name | Keep "Ballerburg" or choose a new one. | **A new name** before anything is public. "Ballerburg-new" is a working title. |
+| 3 | Name | Keep "Ballerburg" or choose a new one. | **A new name** before anything is public. A search of the German register for "Ballerburg" found nothing (Simon), so keeping it may be possible; the EU register is not checked. "Ballerburg-new" is a working title. |
 | 4 | Who is it for? | You and friends, or the public. | **Friends first.** Going public adds legal review, a privacy notice, moderation of player names and running costs. |
 | 5 | How is the match core shared? | **A** used from the port at a fixed commit. **B** copied here once. | **A until our rules differ, then B.** Two copies from day one would mean fixing each bug twice. |
 | 6 | Where does the online server run? | A hosted service such as Cloudflare Durable Objects, a small rented server, or your own machine. | **Decide in step 3.** The relay is small and runs on plain Node.js today, which suits a rented server without changes. |
@@ -42,13 +49,13 @@ The recommendations are what the rest of this plan assumes. Choices 1 and 2 are 
 
 | Part | State in the port | Use here |
 |---|---|---|
-| Match core, `port/src/sim/` | Real-time match with buildings, weapons, economy, repair, research, spells and round end. Same seed and orders give the same state on every tick. A tick takes 0.04 to 0.08 ms on average. | **Reuse.** Numbers that come from the game's files today (levels, castles, shot values) must come from our own content. |
+| Match core, `port/src/sim/` | Real-time match with buildings, weapons, economy, repair, research, spells and round end. Same seed and orders give the same state on every tick. A tick takes 0.04 to 0.08 ms on average. | **Reuse.** Levels, castles and shot values come from the pack. |
 | Computer opponent, `cpu*.ts`, `sim/cpu.ts` | Builds, buys, repairs, researches and aims, with 10 levels of strength. | **Reuse**, then retune after rule changes. |
 | Network play, `port/server/`, `port/src/net/` | 2 to 4 players in lockstep over a relay, with a room list, hash checks and return to a match within 60 s ([spec](https://github.com/gira0/ballerburg/blob/main/docs/spec/network.md)). | **Reuse the protocol.** Add invite links, quick match and protection against abuse. |
 | Offline start, `port/web/sw.js` | Installable; starts without a network after one visit. | **Reuse the approach**, and add our content to the cache. |
-| 3D drawing, `port/src/render/` | Own WebGL 2 code without a library. At most about 420 draw calls and 181,000 triangles in the measured matches. | **Partly.** Drawing, camera and effects can stay; the loaders for the original formats are replaced by one for a common format such as glTF. |
+| 3D drawing, `port/src/render/` | Own WebGL 2 code without a library. At most about 420 draw calls and 181,000 triangles in the measured matches. | **Partly.** Drawing, camera and effects can stay; the loaders for the original formats stay for the first pack; one for a common format such as glTF comes with our own models. |
 | Touch controls | Aim, fire and buy by touch; tested with emulated phones only. | **Use as a lesson, design anew.** The port's pages serve many testing needs. |
-| Menus, campaign, speech, videos | Built around the original's texts and media. | **Leave out.** |
+| Menus, campaign, speech, videos | Work with the original's files. | **Leave out of the first release**, to keep the pack and the phone screens small. |
 
 The stack stays the same: TypeScript, WebGL 2, Node.js for the server.
 
@@ -58,17 +65,18 @@ The stack stays the same: TypeScript, WebGL 2, Node.js for the server.
 - One page and one set of rules. The layout adapts: thumb controls at the edges on a phone, mouse and keyboard on a desktop.
 - The phone comes first in every design decision, because a desktop layout rarely shrinks well.
 - Aim for a match of 5 to 10 minutes. The original's economy modes run far longer.
-- Proposed limits, to be checked on real devices: playable after a first download of **10 MB**, everything within **40 MB**,
-  30 frames a second on a mid-range phone and 60 on a desktop.
+- Proposed limits, to be checked on real devices: the original pack under **100 MB**; with our own content, playable after a first
+  download of **10 MB** and everything within **40 MB**; 30 frames a second on a mid-range phone and 60 on a desktop.
 
 ### Offline
-- The first visit stores the program and one complete content set. The page says clearly when it is "ready for offline play".
+- The first visit stores the program, and opening the pack file stores the content. The page says clearly when it is "ready for offline play".
 - Solo play never contacts a server. Progress is kept on the device, with export and import instead of accounts.
 - Browsers can delete stored data. Safari is known for doing so after about a week without use, with an exception for pages added to the
   Home Screen. We offer that step to the player and test it on a real iPhone.
 
 ### Online
-- **Invite link first.** Tap "Play with a friend", share the link, and the match starts when the friend opens it. This works even
+- **Invite link first.** Tap "Play with a friend", share the link, and the match starts when the friend opens it. A friend without a
+  pack is asked to open one first. This works even
   if nobody else is online, which will be the normal case at the start.
 - **Quick match second.** One queue. While you wait you play the computer, and the match starts when somebody arrives.
 - **Guests only.** A name and no login. Accounts would only be needed for rankings.
@@ -81,11 +89,11 @@ The stack stays the same: TypeScript, WebGL 2, Node.js for the server.
   could replay a finished match: by the tick times above, 30 minutes of play need about 2.3 s of computing.
 
 ### Content
-- A **content pack** is a folder of our own models, textures, sounds, levels and number tables, with a version and a fingerprint.
-  Program and content are separate, so the first pack can be plain blocks and later ones good-looking.
-- Smallest set for a first playable game: 1 map, 2 castle layouts, 4 weapons, 6 buildings, 1 computer opponent and about 15 sounds.
-- Every file gets an entry with author, source and licence. Nothing derived from the original's files goes in, also not as a
-  placeholder.
+- A **content pack** holds models, textures, sounds, levels and number tables, with a version and a fingerprint. Players in one match
+  need the same fingerprint. Program and content stay separate.
+- Smallest set for a first playable game: 1 map, 2 castle layouts, 4 weapons, 6 buildings, 1 computer opponent and about 15 sounds, all
+  picked from the original.
+- Our own files, once they come, each get an entry with author, source and licence. They are made new, not traced or edited from the original.
 
 ## Order of work
 
@@ -93,22 +101,27 @@ Each step ends with something to try. The next one starts only when its test is 
 
 | Step | Result | Done when |
 |---|---|---|
-| 0. Decide | Choices 1 and 2 | Recorded in this file |
-| 1. First duel | The match core with a block-graphics pack: one map, solo against the computer, offline | It runs on a real iPhone, a real Android phone and a desktop, in flight mode, with nothing from the original game |
+| 0. Decide | Choice 1 (done) and choice 2 | Recorded in this file |
+| 1. First duel | The match core with a pack made from the original: one map, solo against the computer, offline | It runs on a real iPhone, a real Android phone and a desktop, in flight mode, after opening one pack file |
 | 2. Is it fun? | Short-match rules and phone controls | Three people who do not know the project finish a match without help |
 | 3. Play a friend | Invite link, server, return to a match | A phone and a desktop on different networks finish ten matches in a row, with one screen lock in each |
-| 4. Looks and sound | The real content pack | Within the size and speed limits, and every file has its licence entry |
+| 4. Our own look | Modernised content of our own replaces the original's | Within the size and speed limits, and every file has its licence entry |
 | 5. Open up | New name, quick match, public address | The questions under "Rights" are answered |
 
-Step 2 comes before the expensive art on purpose: art for rules that change later is lost work.
+The original's resources carry steps 1 to 3. Our own art starts after step 2, because art for rules that change later is lost work.
 
 **When to start:** after the port's match core has settled. Open work there still changes it, for example flying weapons and the computer's
 spells. Step 1 would otherwise chase a moving target.
 
 ## Rights (not legal advice)
 
-- **The 2001 game** is by Ascaron. The company was dissolved in 2009 and Kalypso bought most of its brands, but we found no source that says who
-  holds the rights to Ballerburg today. The next places to look are the DPMA trademark register and Kalypso itself.
+- **The 2001 game** is by Ascaron, which was dissolved in 2009. Kalypso bought most of its brands; we found no source that says who holds the rights to
+  Ballerburg today.
+- **What the empty register tells us.** It covers trademarks, so it helps with the *name*. Copyright in pictures, models, sounds and
+  texts is not registered in Germany. It does not end with an insolvency: it is sold with the company or stays with the authors, and lasts until 70 years after
+  the last author's death. Nobody pursuing it lowers the practical risk but gives no permission.
+- **So:** using the resources from one's own copy while we build is the plan. Handing them out to others needs permission. Asking Kalypso is a
+  cheap first step, and a yes would allow play from a link much earlier.
 - **An older Ballerburg exists.** Eckhard Kruse wrote it for the Atari ST in 1987 and released it with source code as public domain. According
   to Wikipedia, Ascaron used the name without his endorsement. His game is a clean source for the basic idea of two castles and cannons. It says
   nothing about the right to use the *name*, nor about the 2001 game.
@@ -120,7 +133,8 @@ spells. Step 1 would otherwise chase a moving target.
 
 | Risk | What we do about it |
 |---|---|
-| Nobody makes the art | Step 1 and 2 need none. Choose a simple style early; free packs (for example CC0) may cover part of it. |
+| Our own art never gets made | The game then stays limited to people with their own copy. Choose a simple style early; free packs (for example CC0) may cover part of it. |
+| The pack is too big for a phone | Step 1 measures it; fewer maps and smaller textures first. |
 | Too complex for a phone | Fewer buildings and weapons than the original; step 2 decides. |
 | Empty waiting room | Invite links first, computer opponent while waiting. |
 | Two devices compute different results | The hash check already stops such a match. In step 3, compare Chrome, Safari and Firefox on the same recorded match. |
